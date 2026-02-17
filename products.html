@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwiftCart - Products</title>
+
+    <link rel="shortcut icon" href="./assets/fav.png" type="image/x-icon" />
+    <!-- tailwind DaisyUI  -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/daisyui@5"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!--  Font Awesome-->
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+      integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <!-- Font  -->
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Hind+Siliguri:wght@300;400;500;600;700&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+      rel="stylesheet"
+    />
+    <!-- STYLE CSS -->
+    <link rel="stylesheet" href="./style.css" />
+</head>
+
+<body class="bg-gray-50">
+
+  <!-- Navbar (Use your existing navbar if already built) -->
+  <nav class="bg-white shadow-md">
+    <div class="w-11/12 mx-auto flex justify-between items-center py-4">
+      <h1 class="text-2xl font-bold text-indigo-600">SwiftCart</h1>
+
+      <ul class="hidden md:flex gap-6 font-medium">
+        <li><a href="index.html">Home</a></li>
+        <li class="text-indigo-600 font-semibold">Products</li>
+        <li>About</li>
+        <li>Contact</li>
+      </ul>
+
+      <!-- Cart -->
+      <div class="relative cursor-pointer" onclick="toggleCart()">
+        🛒
+        <span id="cartCount"
+          class="absolute -top-2 -right-3 bg-indigo-600 text-white text-xs px-2 rounded-full">0</span>
+      </div>
+    </div>
+  </nav>
+
+
+  <!-- Category Buttons -->
+  <section class="w-11/12 mx-auto mt-10">
+    <div id="categories" class="flex flex-wrap gap-3 justify-center"></div>
+  </section>
+
+
+  <!-- Loading Spinner -->
+  <div id="loader" class="flex justify-center mt-20 hidden">
+    <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-indigo-600"></div>
+  </div>
+
+
+  <!-- Products Grid -->
+  <section class="w-11/12 mx-auto mt-10">
+    <div id="products"
+      class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+    </div>
+  </section>
+
+
+  <!-- Cart Sidebar -->
+  <div id="cartSidebar"
+    class="fixed top-0 right-0 w-80 h-full bg-white shadow-lg transform translate-x-full transition duration-300 overflow-y-auto p-5">
+
+    <h2 class="text-xl font-bold mb-4">Your Cart</h2>
+
+    <div id="cartItems"></div>
+
+    <div class="mt-4 border-t pt-4">
+      <h3 class="font-semibold">Total: $<span id="totalPrice">0</span></h3>
+    </div>
+
+    <button onclick="toggleCart()"
+      class="mt-5 bg-indigo-600 text-white w-full py-2 rounded">
+      Close
+    </button>
+  </div>
+
+
+
+<script>
+
+const productsContainer = document.getElementById("products");
+const categoryContainer = document.getElementById("categories");
+const loader = document.getElementById("loader");
+const cartCount = document.getElementById("cartCount");
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+
+/* ==============================
+   LOADER
+============================== */
+
+function showLoader() {
+  loader.classList.remove("hidden");
+}
+
+function hideLoader() {
+  loader.classList.add("hidden");
+}
+
+
+/* ==============================
+   FETCH ALL PRODUCTS
+============================== */
+
+async function fetchProducts(url = "https://fakestoreapi.com/products") {
+  showLoader();
+  productsContainer.innerHTML = "";
+
+  const res = await fetch(url);
+  const data = await res.json();
+
+  displayProducts(data);
+  hideLoader();
+}
+
+
+/* ==============================
+   DISPLAY PRODUCTS
+============================== */
+
+function displayProducts(products) {
+
+  products.forEach(product => {
+
+    const div = document.createElement("div");
+    div.className =
+      "bg-white p-4 rounded-lg shadow hover:shadow-lg transition";
+
+    div.innerHTML = `
+      <img src="${product.image}"
+        class="h-48 w-full object-contain mb-4" />
+
+      <h3 class="font-semibold text-sm mb-2 line-clamp-2">
+        ${product.title}
+      </h3>
+
+      <p class="text-indigo-600 font-bold mb-2">
+        $${product.price}
+      </p>
+
+      <div class="flex justify-between items-center">
+        <span class="text-yellow-500 text-sm">
+          ⭐ ${product.rating.rate}
+        </span>
+
+        <button onclick="addToCart(${product.id})"
+          class="bg-indigo-600 text-white px-3 py-1 rounded text-sm">
+          Add
+        </button>
+      </div>
+    `;
+
+    productsContainer.appendChild(div);
+  });
+}
+
+
+/* ==============================
+   FETCH CATEGORIES
+============================== */
+
+async function fetchCategories() {
+  const res = await fetch("https://fakestoreapi.com/products/categories");
+  const categories = await res.json();
+
+  const allBtn = createCategoryBtn("all");
+  categoryContainer.appendChild(allBtn);
+
+  categories.forEach(cat => {
+    const btn = createCategoryBtn(cat);
+    categoryContainer.appendChild(btn);
+  });
+}
+
+
+function createCategoryBtn(category) {
+  const btn = document.createElement("button");
+  btn.textContent = category;
+  btn.className =
+    "px-4 py-1 rounded-full border text-sm capitalize";
+
+  btn.onclick = () => {
+    setActive(btn);
+
+    if (category === "all") {
+      fetchProducts();
+    } else {
+      fetchProducts(
+        `https://fakestoreapi.com/products/category/${category}`
+      );
+    }
+  };
+
+  return btn;
+}
+
+
+/* ==============================
+   ACTIVE BUTTON
+============================== */
+
+function setActive(selectedBtn) {
+  document.querySelectorAll("#categories button")
+    .forEach(btn => btn.classList.remove("bg-indigo-600", "text-white"));
+
+  selectedBtn.classList.add("bg-indigo-600", "text-white");
+}
+
+
+/* ==============================
+   CART SYSTEM
+============================== */
+
+function addToCart(id) {
+
+  fetch(`https://fakestoreapi.com/products/${id}`)
+    .then(res => res.json())
+    .then(product => {
+
+      cart.push(product);
+      localStorage.setItem("cart", JSON.stringify(cart));
+
+      updateCartUI();
+    });
+}
+
+
+function updateCartUI() {
+
+  cartCount.textContent = cart.length;
+
+  const cartItems = document.getElementById("cartItems");
+  const totalPriceEl = document.getElementById("totalPrice");
+
+  cartItems.innerHTML = "";
+  let total = 0;
+
+  cart.forEach((item, index) => {
+
+    total += item.price;
+
+    const div = document.createElement("div");
+    div.className =
+      "flex justify-between items-center mb-3 border-b pb-2";
+
+    div.innerHTML = `
+      <span class="text-sm line-clamp-1 w-40">
+        ${item.title}
+      </span>
+
+      <div class="flex items-center gap-2">
+        <span>$${item.price}</span>
+
+        <button onclick="removeFromCart(${index})"
+          class="text-red-500 text-sm">
+          ❌
+        </button>
+      </div>
+    `;
+
+    cartItems.appendChild(div);
+  });
+
+  totalPriceEl.textContent = total.toFixed(2);
+}
+
+
+function removeFromCart(index) {
+  cart.splice(index, 1);
+  localStorage.setItem("cart", JSON.stringify(cart));
+  updateCartUI();
+}
+
+
+/* ==============================
+   TOGGLE CART SIDEBAR
+============================== */
+
+function toggleCart() {
+  document.getElementById("cartSidebar")
+    .classList.toggle("translate-x-full");
+}
+
+
+/* ==============================
+   INITIAL LOAD
+============================== */
+
+fetchProducts();
+fetchCategories();
+updateCartUI();
+
+</script>
+
+</body>
+</html>
